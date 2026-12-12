@@ -43,6 +43,80 @@ FRAMEWORK_MARKERS = {
     "artisan": "Possível Laravel",
 }
 
+DEPENDENCY_FRAMEWORKS = {
+    "flask": "Flask",
+    "django": "Django",
+    "fastapi": "FastAPI",
+    "express": "Express",
+    "@nestjs/core": "NestJS",
+    "next": "Next.js",
+    "rails": "Ruby on Rails",
+    "laravel/framework": "Laravel",
+    "spring-boot": "Spring Boot",
+}
+
+DATABASE_DEPENDENCIES = {
+    "sqlite3": "SQLite",
+    "better-sqlite3": "SQLite",
+    "flask-sqlalchemy": "SQLAlchemy",
+    "sqlalchemy": "SQLAlchemy",
+    "psycopg": "PostgreSQL",
+    "psycopg2": "PostgreSQL",
+    "pg": "PostgreSQL",
+    "mysql": "MySQL",
+    "pymysql": "MySQL",
+    "mongoose": "MongoDB",
+    "mongodb": "MongoDB",
+    "redis": "Redis",
+}
+
+DATABASE_CODE_MARKERS = {
+    "sqlite3": "SQLite",
+    "sqlalchemy": "SQLAlchemy",
+    "psycopg": "PostgreSQL",
+    "mongoose": "MongoDB",
+}
+
+ENTRY_POINT_NAMES = {
+    "app.py", "main.py", "manage.py", "wsgi.py", "asgi.py",
+    "app.js", "server.js", "index.js", "main.js",
+    "app.ts", "server.ts", "index.ts", "main.ts",
+}
+
+DISCOVERY_CONTENT_HINTS = {
+    "app", "main", "server", "route", "controller", "model",
+    "manager", "database", "repository", "api",
+}
+
+DOMAIN_STOPWORDS = {
+    "admin", "api", "app", "application", "base", "common",
+    "config", "configuration", "controller", "controllers", "core",
+    "database", "db", "default", "handler", "handlers", "health",
+    "helper", "helpers", "http", "index", "main", "manager",
+    "init", "lock", "package", "requirements",
+    "middleware", "middlewares", "model", "models", "public",
+    "repository", "repositories", "route", "routes", "server",
+    "service", "services", "src", "static", "status", "test", "tests",
+    "util", "utils", "view", "views", "v1", "v2",
+}
+
+ROUTE_LITERAL_PATTERN = re.compile(r"[\"'`](/[^\"'`\s]*)[\"'`]")
+TABLE_PATTERNS = (
+    re.compile(
+        r"\b(?:delete\s+from|insert\s+into|update|create\s+table|join)\s+"
+        r"[\"'`\[]?([A-Za-z_][A-Za-z0-9_]*)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bselect\b[\s\S]{0,300}?\bfrom\s+"
+        r"[\"'`\[]?([A-Za-z_][A-Za-z0-9_]*)",
+        re.IGNORECASE,
+    ),
+)
+DECLARED_TYPE_PATTERN = re.compile(
+    r"\b(?:class|interface|record|struct)\s+([A-Za-z_][A-Za-z0-9_]*)"
+)
+
 MANIFESTS = {
     "package.json",
     "pom.xml",
@@ -59,6 +133,31 @@ SYMBOL_PATTERN = re.compile(
     r"\b(class|interface|enum|struct|def|function|record)"
     r"\s+([A-Za-z_]\w*)"
 )
+
+
+def identifier_words(value):
+    return [
+        match.group(0).lower()
+        for match in re.finditer(
+            r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-zÀ-ÿ]+|[0-9]+",
+            value.replace("_", " ").replace("-", " ")
+        )
+    ]
+
+
+def add_domain_signal(signals, value, source, weight):
+    for token in identifier_words(value):
+        if (
+            len(token) < 3
+            or token.isdigit()
+            or token in DOMAIN_STOPWORDS
+        ):
+            continue
+        signal = signals.setdefault(
+            token, {"score": 0, "sources": set()}
+        )
+        signal["score"] += weight
+        signal["sources"].add(source)
 
 
 def project_files(root):
@@ -108,6 +207,10 @@ def discover(root):
     directories = Counter()
     frameworks = set()
     manifests = []
+    source_files = []
+    entry_points = []
+    databases = set()
+    domain_signals = {}
     file_count = 0
 
     for path in project_files(root):
@@ -118,6 +221,63 @@ def discover(root):
 
         if language:
             languages[language] += 1
+            source_files.append(str(relative))
+
+        if path.name.lower() in ENTRY_POINT_NAMES:
+            entry_points.append(str(relative))
+
+        for part in relative.parts:
+            stem = Path(part).stem
+            add_domain_signal(domain_signals, stem, "path", 1)
+
+        stem_parts = re.findall(
+            r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", path.stem
+        )
+        stem_tokens = {part.lower() for part in stem_parts}
+        stem_tokens.update(
+            token[:-1] for token in list(stem_tokens)
+            if token.endswith("s")
+        )
+        path_tokens = {
+            token
+            for part in relative.parts
+            for token in identifier_words(Path(part).stem)
+        }
+        structural_tokens = stem_tokens | path_tokens
+        structural_tokens.update(
+            token[:-1] for token in list(structural_tokens)
+            if token.endswith("s")
+        )
+        inspect_for_hints = (
+            path.name.lower() in ENTRY_POINT_NAMES
+            or bool(structural_tokens & DISCOVERY_CONTENT_HINTS)
+            or path.suffix.lower() == ".http"
+        )
+        if inspect_for_hints and path.stat().st_size <= 128_000:
+            content_hint = path.read_text(
+                encoding="utf-8", errors="replace"
+            )
+            for route in ROUTE_LITERAL_PATTERN.findall(content_hint):
+                for segment in route.split("/"):
+                    if segment and not segment.startswith((":", "<", "{")):
+                        add_domain_signal(
+                            domain_signals, segment, "route", 3
+                        )
+            for table_pattern in TABLE_PATTERNS:
+                for table in table_pattern.findall(content_hint):
+                    add_domain_signal(
+                        domain_signals, table, "table", 3
+                    )
+            for declared_type in DECLARED_TYPE_PATTERN.findall(content_hint):
+                add_domain_signal(
+                    domain_signals,
+                    declared_type,
+                    "declared_type",
+                    2,
+                )
+            for marker, database in DATABASE_CODE_MARKERS.items():
+                if marker in content_hint.lower():
+                    databases.add(database)
 
         if len(relative.parts) > 1:
             directories[relative.parts[0]] += 1
@@ -131,13 +291,41 @@ def discover(root):
         ):
             manifests.append(str(relative))
 
+            if path.stat().st_size <= 1_000_000:
+                content = path.read_text(
+                    encoding="utf-8", errors="replace"
+                ).lower()
+                for dependency, framework in DEPENDENCY_FRAMEWORKS.items():
+                    if dependency in content:
+                        frameworks.add(framework)
+                for dependency, database in DATABASE_DEPENDENCIES.items():
+                    if dependency in content:
+                        databases.add(database)
+
+    domain_candidates = [
+        {
+            "term": term,
+            "score": evidence["score"],
+            "sources": sorted(evidence["sources"]),
+        }
+        for term, evidence in sorted(
+            domain_signals.items(),
+            key=lambda item: (-item[1]["score"], item[0]),
+        )
+        if evidence["score"] >= 2
+    ][:20]
+
     return {
         "level": 0,
         "total_files": file_count,
+        "source_file_count": len(source_files),
         "languages": dict(languages.most_common()),
         "framework_indicators": sorted(frameworks),
+        "database_indicators": sorted(databases),
         "directories": dict(directories.most_common()),
         "manifests": sorted(manifests),
+        "entry_point_candidates": sorted(entry_points),
+        "domain_candidates": domain_candidates,
         "next_step": "Inspect manifests and map architecture"
     }
 
