@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "code-smells-project",
+    "root": ".",
+    "revision": {
+      "branch": "feature/criacao-do-template-da-skill",
+      "commit": "4e47a2a",
+      "dirty": true,
+      "note": "Mudancas preexistentes no repositorio pai e infraestrutura .agents nao rastreada; fontes da aplicacao preservadas."
+    }
+  },
+  "scope": {
+    "eligible_files": [
+      "app.py",
+      "controllers.py",
+      "database.py",
+      "models.py",
+      "README.md",
+      "requirements.txt"
+    ],
+    "excluded": [
+      ".agents/",
+      ".github/",
+      "docs/refactoring/",
+      "reports/",
+      "projetos irmaos",
+      "dependencias e artefatos gerados"
+    ],
+    "eligible_source_files": 4,
+    "analyzed_source_files": 4
+  },
+  "stack": {
+    "language": {
+      "name": "Python",
+      "runtime_observed": "3.11.15"
+    },
+    "frameworks_declared": [
+      {
+        "name": "Flask",
+        "version": "3.1.1",
+        "evidence": "requirements.txt:1"
+      },
+      {
+        "name": "Flask-Cors",
+        "version": "5.0.1",
+        "evidence": "requirements.txt:2"
+      }
+    ],
+    "persistence": {
+      "technology": "SQLite via sqlite3",
+      "database_file": "loja.db",
+      "evidence": "database.py:1-10"
+    }
+  },
+  "execution": {
+    "entry_point": "app.py:80-88",
+    "install_command": "pip install -r requirements.txt",
+    "boot_command": "python app.py",
+    "documented_url": "http://localhost:5000",
+    "test_command": null,
+    "test_suite_found": false,
+    "runtime_baseline_status": "NOT_VERIFIED"
+  },
+  "architecture": {
+    "style": "Monolito Flask em camadas informais",
+    "dependency_flow": [
+      "app.py",
+      "controllers.py",
+      "models.py",
+      "database.py",
+      "SQLite"
+    ],
+    "components": [
+      {
+        "file": "app.py",
+        "responsibilities": ["configuracao Flask", "registro de rotas", "handlers administrativos", "boot"]
+      },
+      {
+        "file": "controllers.py",
+        "responsibilities": ["entrada HTTP", "validacao", "coordenacao", "serializacao JSON", "notificacoes simuladas"]
+      },
+      {
+        "file": "models.py",
+        "responsibilities": ["SQL", "mapeamento de registros", "regras de pedidos", "calculo de relatorio"]
+      },
+      {
+        "file": "database.py",
+        "responsibilities": ["conexao global", "criacao de schema", "seed inicial"]
+      }
+    ]
+  },
+  "domain": {
+    "description": "API de e-commerce para produtos, usuarios, pedidos e relatorio de vendas.",
+    "entities": ["produto", "usuario", "pedido", "item de pedido"],
+    "tables": ["produtos", "usuarios", "pedidos", "itens_pedido"],
+    "evidence": ["app.py:11-28", "database.py:14-53", "models.py:4-314"]
+  },
+  "external_integrations": {
+    "confirmed": [],
+    "simulated": [
+      {
+        "kind": "email/SMS/push/notificacao",
+        "mechanism": "stdout",
+        "evidence": "controllers.py:208-210,247-250"
+      }
+    ]
+  },
+  "limitations": [
+    "Boot e endpoints ainda nao executados.",
+    "Nenhuma suite de testes foi localizada.",
+    "O ambiente global possui Flask 3.0.0 e Flask-Cors 4.0.0, diferentes do manifesto; a baseline usara ambiente isolado.",
+    "A contagem bruta do discovery incluiu infraestrutura .agents excluida do escopo."
+  ]
+}
