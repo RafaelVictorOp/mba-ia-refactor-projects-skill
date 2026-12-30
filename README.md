@@ -1,5 +1,76 @@
 # Criação de Skills — Refatoração Arquitetural Automatizada
 
+## Projeto 1 — API de e-commerce em Flask
+
+A [auditoria](reports/audit-project-1.md) identificou **12 problemas** nos quatro arquivos Python originais. A [suíte](code-smells-project/tests/) exercita os 19 endpoints com SQLite descartável. A autenticação e a consulta administrativa têm contratos mais restritos.
+
+### Análise Manual
+
+Esta revisão retrospectiva usou o código de `6d1ce62`. Os quatro arquivos eram idênticos aos da auditoria em `4e47a2a`. A revisão foi documentada depois da criação da skill. A última coluna relaciona seis dos sete problemas ao relatório original.
+
+| Severidade | Arquivo e linhas no legado | Problema e impacto | Auditoria |
+|---|---|---|---|
+| CRITICAL | `app.py:59-78` | A rota administrativa executava SQL recebido por HTTP, expondo o banco a leituras e alterações indevidas. | ARC-001 |
+| CRITICAL | `app.py:7` | A chave fixa era compartilhada por todas as instalações e ficava exposta a quem lesse o código. | ARC-005 |
+| HIGH | `database.py:4-11` | Requisições concorrentes compartilhavam a conexão e podiam interferir nas transações. | ARC-006 |
+| MEDIUM | `models.py:171-233` | Consultas por pedido e por item multiplicavam os acessos ao SQLite nas duas listagens. | ARC-010 |
+| MEDIUM | `controllers.py:10-12,60-62` | Cada controller devolvia detalhes de exceções, expondo a implementação e dificultando respostas consistentes. | ARC-011 |
+| LOW | `controllers.py:8,57,106` | Mensagens com print dificultavam a filtragem de eventos por nível. | ARC-012 |
+| LOW | `models.py:256-262` | Limites e taxas de desconto espalhados em condicionais dificultavam revisar as faixas comerciais. | Adicional, tratado em `FAIXAS_DESCONTO` |
+
+### Construção da Skill
+
+O [SKILL.md do Codex](code-smells-project/.agents/skills/refactor-arch/SKILL.md) organiza análise, auditoria e refatoração. A [descoberta](code-smells-project/.agents/skills/refactor-arch/references/discovery.md) usa manifestos, imports e pontos de entrada. O [catálogo](code-smells-project/.agents/skills/refactor-arch/references/anti-patterns.md) reúne 16 padrões. Injeção, segredos, credenciais e permissões protegem dados. Módulos com múltiplas responsabilidades, estado global e acoplamento orientam a separação MVC. Transações, validação, erros e N+1 cobrem consistência e desempenho. Duplicação, APIs obsoletas, constantes e logs orientam a manutenção.
+
+O [playbook](code-smells-project/.agents/skills/refactor-arch/references/refactoring-strategy.md) contém 12 exemplos antes/depois. As [regras MVC](code-smells-project/.agents/skills/refactor-arch/references/mvc-pattern.md) descrevem responsabilidades para permitir mecanismos nativos de cada framework. Aqui, o desafio foi preservar os caminhos públicos sem voltar a executar SQL livre. A solução separou a autorização da operação fixa de leitura.
+
+A versão atual apresenta o relatório na conversa e aguarda aprovação antes de gravar arquivos. Testes que exigem escrita ficam para o início da Fase 3. A [execução histórica](code-smells-project/docs/refactoring/workflow-state.md) registrou aprovação antes de editar as fontes, mas já havia gravado documentos. A nova sequência ainda não foi executada de ponta a ponta.
+
+### Resultados
+
+| CRITICAL | HIGH | MEDIUM | LOW | Total |
+|---:|---:|---:|---:|---:|
+| 5 | 4 | 2 | 1 | 12 |
+
+| Antes | Depois |
+|---|---|
+| `app.py` registrava rotas e executava SQL | `app.py` inicializa o Flask e registra o [Blueprint](code-smells-project/routes/__init__.py). |
+| `controllers.py` combinava HTTP, validações e erros | `controllers/` coordena fluxos por domínio. `errors.py` centraliza as falhas. |
+| `models.py` misturava regras e consultas | A camada Model reúne `services/` para regras e `repositories/` para persistência. |
+| `database.py` compartilhava conexão, inicialização e dados de exemplo | Conexão por contexto, configuração em `config.py`, esquema em `schema.py` e carga explícita em `seed.py`. |
+
+#### Checklist de validação
+
+- [x] Fase 1 — [Análise](code-smells-project/docs/refactoring/fase-1-analise.md) de 4/4 fontes da API de e-commerce em Python, Flask 3.1.1 e SQLite.
+- [x] Fase 2 — Relatório no [formato definido](code-smells-project/.agents/skills/refactor-arch/references/audit-report-template.md), com arquivos, linhas, 12 achados ordenados e verificação de APIs obsoletas. Nenhuma foi confirmada.
+- [x] Fase 2 — Autorização registrada antes da refatoração. A regra de somente leitura foi reforçada na revisão de entrega.
+- [x] Fase 3 — [Estrutura MVC](code-smells-project/docs/arquitetura-atual.md), configuração externa, rotas, controllers, camada de dados, tratamento centralizado de erros e ponto de entrada.
+- [x] Fase 3 — [Inicialização e log HTTP](code-smells-project/docs/refactoring/validation-report.md#validação-dos-19-endpoints) com 19 operações bem-sucedidas. Rotas protegidas exigem sessão. Apenas administradores podem chamar `POST /admin/query`, restrito à contagem de produtos.
+
+### Como Executar
+
+Use Python 3.11 com venv, Git e Codex instalado e autenticado. A partir da raiz, inicie a skill com o comando abaixo. No código atual a auditoria avaliará a versão já refatorada. Para consultar o legado use `git show 6d1ce62:code-smells-project/app.py`.
+
+```bash
+cd code-smells-project
+codex 'Use $refactor-arch neste diretório. Use o identificador project-1 e o destino ../reports/audit-project-1.md. Apresente a auditoria e aguarde autorização antes de gravar arquivos.'
+```
+
+Para validar a aplicação no diretório `code-smells-project`, execute os comandos a seguir. A [documentação da API](code-smells-project/README.md) detalha a carga de demonstração e as permissões.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+python app.py
+```
+
+---
+
+## Enunciado original
+
 Ao longo do curso você aprendeu o que são Skills e como elas permitem que um agente de IA atue como um especialista em tarefas específicas. Agora imagine o seguinte cenário: você herdou 3 projetos legados com problemas de arquitetura, segurança e qualidade de código. Revisar e corrigir tudo manualmente levaria dias.
 
 Neste desafio, você vai criar uma Skill que automatiza esse processo — analisando, auditando e refatorando qualquer projeto para o padrão MVC, independente da tecnologia.

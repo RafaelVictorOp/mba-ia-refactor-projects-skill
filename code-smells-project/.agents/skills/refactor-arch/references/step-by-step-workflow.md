@@ -24,11 +24,11 @@ Cobertura: <componentes analisados, parciais, pendentes e excluídos>
 Próximo: <passo seguinte e por que ele é necessário>
 ```
 
-Se o host permite mensagens intermediárias, publique os blocos durante a execução. Caso não permita, conclua no máximo um passo autônomo por resposta, atualize `docs/refactoring/workflow-state.md` e devolva o checkpoint ao usuário. Nunca omita o gate humano por limitação da interface.
+Se o host permite mensagens intermediárias, publique os blocos durante a execução. Caso não permita, conclua no máximo um passo autônomo por resposta, atualize o estado na conversa e devolva o checkpoint ao usuário. Nunca omita o gate humano por limitação da interface.
 
 ## Estado persistente
 
-Crie `docs/refactoring/workflow-state.md` a partir do template da skill. Esse arquivo é o registro operacional da execução, não substitui o HLD, o relatório de auditoria nem o relatório de validação.
+Nas Fases 1 e 2 mantenha os registros exclusivamente na conversa. Somente após autorização, crie `docs/refactoring/workflow-state.md` a partir do template da skill. Esse arquivo é o registro operacional da execução, não substitui o HLD, o relatório de auditoria nem o relatório de validação.
 
 Atualize-o ao concluir cada passo com:
 
@@ -72,7 +72,7 @@ Não trate como confirmação:
 - ausência de resposta;
 - confirmação de outro projeto, escopo ou plano.
 
-Registre no estado a decisão sem inventar citações. Se não houver canal interativo, marque `AGUARDANDO_APROVACAO`, informe como retomar e encerre.
+Registre na conversa a decisão sem inventar citações. Se não houver canal interativo, marque `AGUARDANDO_APROVACAO`, informe como retomar e encerre.
 
 ## Checkpoint de incremento da Fase 3
 

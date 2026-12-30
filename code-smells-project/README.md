@@ -29,3 +29,11 @@ Para carregar os produtos de demonstração, execute `python -m seed` no mesmo d
 As rotas protegidas retornam `401` sem uma sessão válida e `403` quando o papel ou o titular não permite a operação.
 
 Em bancos existentes, `flask --app app init-db` prepara a migração. A senha legada de uma conta comum vira hash no primeiro login válido. As três identidades do seed antigo perdem suas senhas anteriores e podem ser reativadas com novas senhas via `python -m seed`, preservando seus IDs.
+
+## Compatibilidade e validação
+
+O [Blueprint da API](routes/__init__.py) registra os 19 pares de método e caminho do legado. O [mapa MVC](docs/arquitetura-atual.md) descreve onde ficam os dados, as regras e os controllers. As variáveis opcionais `DATABASE`, `HOST` e `PORT` configuram o arquivo SQLite, o endereço e a porta. O seed usa o mesmo `DATABASE`. Em debug o servidor escuta apenas em loopback.
+
+A rota administrativa `POST /admin/query` aceita apenas `{"sql":"SELECT COUNT(*) FROM produtos"}` com sessão de administrador. A resposta mantém o formato `{"dados":[{"COUNT(*)":10}],"sucesso":true}` para um catálogo de dez produtos. O texto recebido seleciona uma operação fixa. Outros comandos recebem 400. Sem sessão a resposta é 401 e para clientes é 403.
+
+Execute `python -m unittest discover` para rodar a suíte ou `python -m unittest tests.test_http` para validar as 19 operações por HTTP. O teste usa um banco temporário próprio, inclusive para o reset. Consulte o [relatório de auditoria](../reports/audit-project-1.md) e o [log da validação](docs/refactoring/validation-report.md#validação-dos-19-endpoints).

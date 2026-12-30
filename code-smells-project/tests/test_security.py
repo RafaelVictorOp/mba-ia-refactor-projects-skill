@@ -11,8 +11,22 @@ from tests.support import ApiTestCase, app, SENHAS_DEMO
 
 class SecurityContractTests(ApiTestCase):
 
-    def test_arbitrary_sql_endpoint_is_not_registered(self):
-        self.assertNotIn("/admin/query", {rule.rule for rule in app.url_map.iter_rules()})
+    def test_admin_query_only_accepts_fixed_catalog_count(self):
+        rota = "/admin/query"
+        consulta = {"sql": "SELECT COUNT(*) FROM produtos"}
+        self.assertEqual(self.client.post(rota, json=consulta).status_code, 401)
+        self.login()
+        self.assertEqual(self.client.post(rota, json=consulta).status_code, 403)
+        self.login_admin()
+        antes = self.database_counts()
+        for dados in ({}, [], {"sql": 1}, {"sql": "SELECT * FROM usuarios"},
+                      {"sql": "DELETE FROM produtos"}, {"sql": "SELECT COUNT(*) FROM produtos; SELECT 1"}):
+            with self.subTest(dados=dados):
+                self.assertEqual(self.client.post(rota, json=dados).status_code, 400)
+        resposta = self.client.post(rota, json=consulta)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json, {"dados": [{"COUNT(*)": 10}], "sucesso": True})
+        self.assertEqual(self.database_counts(), antes)
 
     def test_health_does_not_expose_internal_or_secret_values(self):
         response = self.client.get("/health")

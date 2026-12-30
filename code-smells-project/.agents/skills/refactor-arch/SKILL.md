@@ -1,6 +1,6 @@
 ---
 name: refactor-arch
-description: Analisa e refatora incrementalmente aplicações legadas, com walkthrough passo a passo, achados rastreáveis, briefing e confirmação antes de alterar código, e validação de contratos. Use para auditoria arquitetural, code smells, segurança ou separação MVC adequada à stack; não use para mudanças funcionais sem objetivo arquitetural.
+description: Analisa e refatora incrementalmente aplicações legadas, com walkthrough passo a passo, achados rastreáveis, briefing e confirmação antes de gravar qualquer arquivo, e validação de contratos. Use para auditoria arquitetural, code smells, segurança ou separação MVC adequada à stack; não use para mudanças funcionais sem objetivo arquitetural.
 ---
 
 # Refatoração arquitetural
@@ -13,7 +13,7 @@ Leia [references/step-by-step-workflow.md](references/step-by-step-workflow.md) 
 
 - Antes de agir, publique `FASE n — PASSO x/y`, objetivo, fonte que será consultada e saída esperada.
 - Depois de agir, publique resultado, evidências, incertezas e próximo passo. Diferencie `CONFIRMADO`, `INFERIDO` e `NÃO VERIFICADO`.
-- Mantenha `docs/refactoring/workflow-state.md` a partir de [templates/workflow-state.md](templates/workflow-state.md). Atualize-o ao concluir cada passo para permitir revisão, interrupção e retomada por qualquer agente compatível.
+- Mantenha na conversa o conteúdo de `docs/refactoring/workflow-state.md` a partir de [templates/workflow-state.md](templates/workflow-state.md). Atualize-o ao concluir cada passo para permitir revisão, interrupção e retomada por qualquer agente compatível.
 - Nunca execute silenciosamente uma fase inteira. Agrupe apenas leituras independentes e preserve um checkpoint compreensível para cada passo.
 - Permita que o usuário interrompa, corrija o escopo ou peça evidências adicionais em qualquer checkpoint.
 
@@ -28,23 +28,23 @@ As instruções usam o formato aberto `SKILL.md` e não dependem de comandos exc
 - Respeite `.gitignore`; exclua dependências, artefatos gerados e segredos dos resultados.
 - Trate scanners e padrões textuais como pistas. Confirme cada finding no código e cite caminho e linhas exatas.
 - Registre arquivos analisados, pendentes e excluídos. Não alegue cobertura total sem evidência.
-- Nunca incorpore à skill nomes, stacks, rotas, entidades, domínios ou regras da aplicação analisada. Salve evidências e artefatos somente no `PROJECT_ROOT`.
-- Não modifique código, configuração ou dependências nas Fases 1 e 2.
+- Nunca incorpore à skill nomes, stacks, rotas, entidades, domínios ou regras da aplicação analisada. Use `PROJECT_ROOT` para os artefatos. Para o relatório, aceite também um diretório de entrega indicado pelo usuário dentro do mesmo repositório. Mostre o destino no briefing.
+- As Fases 1 e 2 são somente leitura. Mantenha estado, descoberta, HLD e relatório na conversa. Antes da confirmação, não crie, modifique ou exclua arquivos, inclusive temporários, caches, logs, bancos e relatórios. Evite redirecionamentos e execute apenas comandos sem escrita. Se o teste ou boot exigir gravação, registre a pendência e execute a baseline após autorização, antes de alterar as fontes. Esta regra vale também para os templates e referências.
 - Estabeleça a baseline executável antes da refatoração. Preserve status, payloads, efeitos colaterais e regras de negócio, salvo autorização explícita para mudar contratos.
 - Não force MVC quando a stack já oferece separação equivalente. Mapeie responsabilidades para os conceitos nativos do framework.
 
 ## Fase 1 — Análise do projeto
 
-1. **Preflight:** resolva raízes, escopo, exclusões, revisão Git, identificador do relatório e restrições. Crie o estado do workflow sem alterar fontes.
+1. **Preflight:** resolva raízes, escopo, exclusões, revisão Git, identificador do relatório e restrições. Inicie o estado na conversa.
 2. **Inventário:** leia [references/discovery.md](references/discovery.md) e execute:
 
    ```bash
-   python "$SKILL_ROOT/scripts/codebase_disclosure.py" discover --root "$PROJECT_ROOT"
+   python -B "$SKILL_ROOT/scripts/codebase_disclosure.py" discover --root "$PROJECT_ROOT"
    ```
 
 3. **Stack e execução:** confirme seletivamente manifests, versões, entry points e comandos de build, teste e boot.
 4. **Arquitetura e domínio:** confirme rotas, fluxos representativos, responsabilidades, persistência, integrações e limites. Use `symbols` e `inspect` apenas quando a pergunta atual exigir.
-5. **Artefatos As-Is:** gere `docs/refactoring/project-discovery.json` com o resultado confirmado e `docs/refactoring/hld-as-is.md` usando [templates/hld-as-is.md](templates/hld-as-is.md). Não inclua valores de segredos.
+5. **Artefatos As-Is:** prepare na conversa o conteúdo de `docs/refactoring/project-discovery.json` com o resultado confirmado e `docs/refactoring/hld-as-is.md` usando [templates/hld-as-is.md](templates/hld-as-is.md). Não inclua valores de segredos.
 6. **Checkpoint da Fase 1:** apresente o resumo obrigatório de descoberta, cobertura, hipóteses e lacunas. Explique em linguagem direta quais componentes e fluxos serão auditados na Fase 2.
 
 Não avance enquanto stack, entry point e estratégia de baseline não estiverem suficientemente confirmados.
@@ -54,16 +54,16 @@ Não avance enquanto stack, entry point e estratégia de baseline não estiverem
 1. **Critérios:** leia [references/severity-classification.md](references/severity-classification.md), [references/anti-patterns.md](references/anti-patterns.md) e [references/audit-report-template.md](references/audit-report-template.md). Declare as categorias aplicáveis ao escopo.
 2. **Baseline:** registre comandos disponíveis, resultado de testes, boot e smoke tests seguros dos endpoints. Se algo não puder ser executado, registre `NÃO VERIFICADO` e o motivo.
 3. **Inspeção:** cruze evidências confirmadas com o catálogo por componente ou fluxo. Ao concluir cada bloco, apresente achados candidatos, descartados e pendentes.
-4. **Consolidação:** deduplique pela causa raiz, ordene por CRITICAL, HIGH, MEDIUM e LOW e gere `reports/audit-<identificador>.md`. Use exatamente o identificador definido no preflight; por exemplo, `project-1` gera `reports/audit-project-1.md`.
+4. **Consolidação:** deduplique pela causa raiz, ordene por CRITICAL, HIGH, MEDIUM e LOW e apresente na conversa o Markdown completo de `reports/audit-<identificador>.md`. Use exatamente o identificador definido no preflight; por exemplo, `project-1` gera `reports/audit-project-1.md`.
 5. **Plano proposto:** converta somente findings confirmados em incrementos, com arquivos previstos, contrato preservado, risco, teste e rollback.
 6. **Briefing pré-refatoração:** apresente o walkthrough definido no protocolo step-by-step: escopo e cobertura, arquitetura As-Is, baseline, findings, sequência proposta, arquivos que podem mudar, contratos preservados, riscos e itens não verificados.
 7. **Gate humano:** pare e pergunte isoladamente: `A auditoria terminou. Você autoriza executar exatamente o plano apresentado na Fase 3 e modificar este projeto? Responda "sim" ou "não".`
 
-Somente uma resposta afirmativa direta do usuário após o briefing libera a Fase 3. Aprovação de ferramenta, modo automático, permissão de escrita, mensagem anterior ou silêncio não contam. Resposta ambígua ou negativa mantém o estado `AGUARDANDO_APROVACAO` e encerra sem alterar fontes. Em execução não interativa, gere os artefatos e pare nesse estado. Se projeto, escopo, contratos ou plano mudarem materialmente, apresente novo briefing e solicite nova confirmação.
+Somente uma resposta afirmativa direta do usuário após o briefing libera a Fase 3. Aprovação de ferramenta, modo automático, permissão de escrita, mensagem anterior ou silêncio não contam. Resposta ambígua ou negativa mantém o estado `AGUARDANDO_APROVACAO` e encerra sem gravar arquivos. Em execução não interativa, exiba os artefatos na resposta e pare nesse estado. Se projeto, escopo, contratos ou plano mudarem materialmente, apresente novo briefing e solicite nova confirmação.
 
 ## Fase 3 — Refatoração e validação
 
-Inicie somente após confirmação explícita registrada no estado do workflow.
+Após a confirmação explícita, registre a decisão na conversa. Execute a baseline pendente em ambiente isolado antes de editar fontes. Se o resultado mudar o plano, reapresente o briefing e aguarde nova confirmação. Grave o estado e os artefatos das Fases 1 e 2 nos caminhos aprovados. Atualize o estado em disco a cada passo da Fase 3.
 
 1. **Preparar:** leia [references/mvc-pattern.md](references/mvc-pattern.md), [references/refactoring-strategy.md](references/refactoring-strategy.md) e [references/validation.md](references/validation.md). Revalide o primeiro incremento aprovado.
 2. **Executar incremento:** antes de editar, mostre finding, arquivos, mudança, contrato, risco, teste e rollback. Implemente o menor incremento coerente e invalide evidências afetadas.

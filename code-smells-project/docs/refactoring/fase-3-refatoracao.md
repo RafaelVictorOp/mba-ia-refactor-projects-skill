@@ -2,7 +2,7 @@
 
 **Status:** concluída após validação local. Após o Incremento 3, foram antecipadas as correções arquiteturais solicitadas na segunda verificação da Fase 2.
 
-O [plano da auditoria](../../reports/audit-code-smells-project.md#proposed-refactoring-sequence) define a ordem das mudanças. Este registro acompanha a execução e a validação de cada incremento.
+O [plano da auditoria](../../../reports/audit-project-1.md#proposed-refactoring-sequence) define a ordem das mudanças. Este registro acompanha a execução e a validação de cada incremento.
 
 | Incremento | Status | Entrega ou verificação prevista |
 | --- | --- | --- |
@@ -81,3 +81,7 @@ PASS na comparação dos 19 registros do mapa Flask, contando a rota estática. 
 - [Pedidos](../../services/orders.py) passou a validar o destinatário, a titularidade e os status aceitos, além de disparar as notificações simuladas após persistir. A verificação de estoque e a transação permanecem no serviço. O controller traduz a recusa em 403 e as validações em 400.
 - Relatórios já delegavam as regras ao serviço. O contexto de sistema delega operações de infraestrutura. Conversão de filtros da URL e serialização das respostas permanecem na camada HTTP.
 - PASS em 38 testes, incluindo bloqueio antes de persistir pedido para outro titular, rejeição de credenciais malformadas antes de consultar o repositório e atualização de status com notificação. Compilação e `git diff --check` aprovados.
+
+## Revisão de entrega do projeto 1
+
+O Blueprint em `routes/` passou a registrar as rotas. A operação removida no incremento 3 voltou em formato restrito a uma contagem predefinida para administradores. O repositório executa uma instrução constante e o texto da requisição nunca chega ao SQLite. A [validação HTTP](validation-report.md#validação-dos-19-endpoints) cobre os 19 pares de método e caminho. Os registros anteriores descrevem as etapas intermediárias.

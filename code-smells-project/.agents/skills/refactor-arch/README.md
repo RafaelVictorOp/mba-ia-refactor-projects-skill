@@ -12,7 +12,7 @@ O workflow possui três fases:
 2. **Auditoria:** estabelece uma baseline, confirma anti-patterns e code smells, classifica severidades e propõe um plano incremental.
 3. **Refatoração e validação:** executa somente o plano autorizado, valida cada incremento e compara o comportamento final com a baseline.
 
-Durante a execução, o agente mostra cada passo no formato `FASE n — PASSO x/y` e mantém o estado em `docs/refactoring/workflow-state.md`. As Fases 1 e 2 não modificam código-fonte, configuração ou dependências do projeto.
+Durante a execução, o agente mostra cada passo no formato `FASE n — PASSO x/y` e mantém o estado na conversa. Nas Fases 1 e 2 nenhum arquivo é gravado. Validações que exigem escrita ficam para o início da Fase 3, antes de alterar as fontes.
 
 ## Pré-requisitos
 
@@ -135,7 +135,7 @@ Somente uma resposta afirmativa direta, enviada depois do briefing, autoriza a r
 
 ## Artefatos produzidos
 
-Os arquivos são criados dentro do projeto analisado:
+Após autorização, os arquivos são criados no projeto analisado. O relatório pode ser entregue em outra pasta indicada no mesmo repositório.
 
 | Artefato | Finalidade |
 | --- | --- |
@@ -149,7 +149,7 @@ Resultados que não puderem ser comprovados são registrados como `NÃO VERIFICA
 
 ## Interromper e retomar
 
-Você pode interromper, corrigir o escopo ou pedir mais evidências em qualquer checkpoint. Para retomar em outra sessão, peça ao agente que use a skill e leia primeiro o estado salvo:
+Você pode interromper, corrigir o escopo ou pedir mais evidências em qualquer checkpoint. Antes da autorização, use o histórico da conversa para retomar. Após a autorização, peça ao agente que use a skill e leia primeiro o estado salvo:
 
 ```text
 Use a skill refactor-arch e retome a execução descrita em
@@ -171,7 +171,7 @@ Se o projeto mudou desde o último checkpoint, o agente deve revalidar as evidê
 
 ### O agente tentou alterar código antes da confirmação
 
-Interrompa a execução. Peça para retornar à Fase 1 ou 2, atualizar `workflow-state.md`, apresentar o briefing completo e aguardar a confirmação. Alterações anteriores ao gate não fazem parte do fluxo autorizado da skill.
+Interrompa a execução. Peça para retornar à Fase 1 ou 2, atualizar o estado na conversa, apresentar o briefing completo e aguardar a confirmação. Alterações anteriores ao gate não fazem parte do fluxo autorizado da skill.
 
 ### Testes, boot ou endpoints não podem ser executados
 

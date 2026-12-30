@@ -1,6 +1,6 @@
 # Template do relatório de auditoria
 
-Salve como `reports/audit-<identificador>.md`, usando exatamente o identificador definido no preflight. Por exemplo, `project-1` gera `reports/audit-project-1.md`. Remova instruções e placeholders da versão final.
+Apresente o relatório completo na conversa. Somente após aprovação, salve no diretório de entrega acordado. O caminho padrão é `reports/audit-<identificador>.md`, usando exatamente o identificador definido no preflight. Por exemplo, `project-1` gera `reports/audit-project-1.md`. Remova instruções e placeholders da versão final.
 
 ```markdown
 # Architecture Audit Report — <projeto>
@@ -50,7 +50,7 @@ CRITICAL: <n> | HIGH: <n> | MEDIUM: <n> | LOW: <n> | Total: <n>
 
 ## Phase gate
 
-Nenhum arquivo-fonte foi modificado durante as Fases 1 e 2.
+Nenhum arquivo foi modificado durante as Fases 1 e 2.
 ```
 
 IDs devem ser estáveis dentro do relatório. Não use checkmarks para verificações não executadas. Se não houver API deprecated confirmada, mantenha a seção e declare isso explicitamente.

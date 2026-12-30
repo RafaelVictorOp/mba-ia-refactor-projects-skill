@@ -12,7 +12,7 @@ A auditoria verificou os riscos da arquitetura existente e organizou o trabalho 
 
 ## Evidências e saída
 
-O [relatório de auditoria](../../reports/audit-code-smells-project.md) contém os achados e a sequência proposta. O [estado do workflow](workflow-state.md#decisões-e-autorizações) registra a transição para a execução. O histórico indica que o pedido para continuar foi interpretado como autorização para iniciar a terceira fase.
+O [relatório de auditoria](../../../reports/audit-project-1.md) contém os achados e a sequência proposta. O [estado do workflow](workflow-state.md#decisões-e-autorizações) registra a transição para a execução. O histórico indica que o pedido para continuar foi interpretado como autorização para iniciar a terceira fase.
 
 A execução e as verificações de cada incremento são acompanhadas no [registro da Fase 3](fase-3-refatoracao.md).
 

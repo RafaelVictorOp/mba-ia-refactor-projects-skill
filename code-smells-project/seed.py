@@ -6,6 +6,7 @@ from contextlib import closing
 
 from werkzeug.security import generate_password_hash
 
+from config import database_path
 from schema import criar_schema
 
 
@@ -58,6 +59,6 @@ def carregar_demo(db, senhas=None):
 
 
 if __name__ == "__main__":
-    with closing(sqlite3.connect("loja.db")) as db:
+    with closing(sqlite3.connect(database_path())) as db:
         criar_schema(db)
         carregar_demo(db, os.environ)

@@ -23,6 +23,9 @@ LANGUAGES = {
 
 IGNORED_DIRECTORIES = {
     ".git",
+    ".agents",
+    ".claude",
+    ".gemini",
     "node_modules",
     "dist",
     "build",

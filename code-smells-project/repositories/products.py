@@ -105,3 +105,7 @@ def buscar_produtos(termo, categoria=None, preco_min=None, preco_max=None):
             "criado_em": row["criado_em"]
         })
     return result
+
+
+def contar_produtos():
+    return get_db().execute("SELECT COUNT(*) FROM produtos").fetchone()[0]

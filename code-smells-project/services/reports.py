@@ -1,13 +1,14 @@
 from repositories.reports import resumo_vendas
 
 
+# Limites exclusivos, da maior faixa de faturamento para a menor.
+FAIXAS_DESCONTO = ((10_000, 0.10), (5_000, 0.05), (1_000, 0.02))
+
+
 def calcular_desconto(faturamento):
-    if faturamento > 10000:
-        return faturamento * 0.1
-    if faturamento > 5000:
-        return faturamento * 0.05
-    if faturamento > 1000:
-        return faturamento * 0.02
+    for limite, taxa in FAIXAS_DESCONTO:
+        if faturamento > limite:
+            return faturamento * taxa
     return 0
 
 

@@ -31,3 +31,36 @@ Os 19 registros no mapa do Flask, incluindo a rota estática, conservaram caminh
 ## Revalidação após extrair regras para os serviços
 
 PASS em 38 testes, compilação do código e `git diff --check`. A suíte verificou os contratos dos controllers e as regras sem requisição HTTP para credenciais malformadas e pedido para outro titular. Um teste de integração confirmou que status inválido preserva o pedido e que uma atualização válida dispara a notificação simulada. Consulte o [registro da Fase 3](fase-3-refatoracao.md#revisão-posterior--regras-nos-serviços).
+
+## Validação dos 19 endpoints
+
+Em 29/12/2026, `python -B -m unittest discover` passou com Flask 3.1.1 e Flask-Cors 5.0.1. O [teste HTTP](../../tests/test_http.py) inicia um servidor local em porta dinâmica com banco descartável. O fluxo faz login, altera o catálogo, cria e aprova um pedido e confirma que o reset esvaziou o banco de teste. Abaixo está a saída sem cores.
+
+```text
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /produtos HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /produtos/busca?q=Mouse HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /usuarios HTTP/1.1" 201 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /login HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /usuarios HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /usuarios/2 HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /produtos HTTP/1.1" 201 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "PUT /produtos/11 HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /produtos/11 HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "DELETE /produtos/11 HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /pedidos HTTP/1.1" 201 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "PUT /pedidos/1/status HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /pedidos HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /pedidos/usuario/2 HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "GET /relatorios/vendas HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /admin/query HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 22:40:38] "POST /admin/reset-db HTTP/1.1" 200 -
+.......................
+----------------------------------------------------------------------
+Ran 39 tests in 12.887s
+
+OK
+```
+
+Todos os caminhos e métodos originais responderam. Os contratos de segurança mudaram. A rota administrativa removida na primeira refatoração voltou somente para uma contagem predefinida de produtos. O [teste de segurança](../../tests/test_security.py) verifica recusas para cliente, acesso anônimo e consultas fora da operação permitida. A autenticação usa cookies. Clientes antigos que omitem a sessão ou enviam SQL livre precisam ser adaptados.
